@@ -180,12 +180,59 @@ verify_vectors("CA16", TRENDS_FIELDS)
 Then adjust the regex in `TRENDS_FIELDS` / `DEMO_FIELDS` in `census_report.R`.
 
 ### Running from a shell (Rscript) instead of RStudio
-On this machine, Rscript looks for `.Renviron` in `C:/Users/Jason/` but
-cancensus writes the key to `C:/Users/Jason/Documents/.Renviron`. Prepend
-the explicit path:
+Two separate things break here, and each one fails in a way that does not name
+the real cause. Both re-measured 2026-08-07.
+
+**1. `Rscript` on `PATH` is the wrong R.** It resolves to **4.6.1**, whose
+library has no `cancensus` — so `run_report.R` dies at `library(cancensus)`.
+The package is installed only in the **4.5** user library. Call 4.5 by path:
+
+```
+C:\Program Files\R\R-4.5.3\bin\Rscript.exe
+```
+
+The rule is *whichever R has `cancensus`*, not a version number — if 4.5.3 is
+ever gone, find its replacement rather than guessing:
+
+```powershell
+Get-ChildItem 'C:\Users\Jason\AppData\Local\R\win-library' -Directory |
+  Where-Object { Test-Path "$($_.FullName)\cancensus" } | Select-Object Name
+```
+
+**2. Whether `CM_API_KEY` is found depends on the shell.** R reads it from
+`~/.Renviron`, and `~` is not the same directory in every shell:
+
+| Shell | R's `HOME` | Key found? |
+|---|---|---|
+| PowerShell / RStudio | `D:\Dropbox\Jason\Documents` | yes — 45 chars |
+| bash / any POSIX shell | `C:\Users\Jason` | **no — 0 chars** |
+
+A POSIX shell exports `HOME=C:\Users\Jason`, R honours that over `R_USER`, and
+no `.Renviron` sits there. **From PowerShell nothing extra is needed:**
+
+```powershell
+& 'C:\Program Files\R\R-4.5.3\bin\Rscript.exe' run_report.R
+```
+
+From bash, point at the key explicitly — note this is a **second, separate
+copy** of it, so a key rotated in only one location fixes one shell and not
+the other:
 
 ```bash
-R_ENVIRON_USER="C:/Users/Jason/Documents/.Renviron" Rscript run_report.R
+R_ENVIRON_USER="C:/Users/Jason/Documents/.Renviron" \
+  "/c/Program Files/R/R-4.5.3/bin/Rscript" run_report.R
+```
+
+⚠ Do **not** add `--vanilla` in either shell. It implies `--no-environ`, which
+skips `.Renviron` entirely and empties the key even when everything else is
+right.
+
+⚠ An empty key does not error at startup — it fails at the first geography
+call, so it reads as a bad region ID rather than a setup problem. Check it
+directly before blaming the data:
+
+```
+Rscript -e "cat(nchar(Sys.getenv('CM_API_KEY')))"   # expect 45, not 0
 ```
 
 ### "Permission denied" on save
