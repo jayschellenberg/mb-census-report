@@ -211,12 +211,18 @@ find_region <- function(pattern, level = NULL, dataset = "CA21", top = 25) {
 # ---- Region helpers --------------------------------------------------------
 #
 # A "region spec" is a named list of geography -> character vector of IDs:
-#   list(CSD = "4602042")                        # Steinbach
+#   list(CSD = "4602044")                        # Steinbach
 #   list(CSD = "4611040")                        # City of Winnipeg
-#   list(CMA = "602")                            # Winnipeg CMA
+#   list(CMA = "46602")                          # Winnipeg CMA
 #   list(PR  = "46")                             # Manitoba
 #   list(CT = c("6020001.00","6020002.00"))      # two Census Tracts
-#   list(CSD = "4602042", DA = c("..."))         # CSD + extra DAs (unioned)
+#   list(CSD = "4602044", DA = c("..."))         # CSD + extra DAs (unioned)
+#
+# ⚠ A wrong ID returns ZERO ROWS SILENTLY — get_census() does not error, so the
+#   report builds and comes out empty rather than failing. Confirm every ID with
+#   find_region() instead of copying one from memory. Verified 2026-08-07: the
+#   IDs above are the CA21 values; the CSD and CMA examples previously written
+#   here ("4602042", "602") do not exist and returned 0 rows.
 #
 # Pass level = "Regions" to get_census() to have cancensus sum the components
 # into a single aggregated row.

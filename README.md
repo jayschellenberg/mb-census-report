@@ -62,6 +62,42 @@ For one-off runs where you'd rather edit a file than use the dashboard:
 Output lands in the working directory as
 `Census_Report_<RegionName>_2021-YYYYMM.xlsx` (census vintage + month created).
 
+### Command line (no editing)
+
+`run_report.R` also takes arguments, so automation never has to modify the file
+(which would clobber whatever list is currently in it). With **no** arguments
+it behaves exactly as above, so the RStudio workflow is unchanged.
+
+```bash
+Rscript run_report.R --city "Steinbach" --out "D:/Jobs/123/sources/public/Census.xlsx"
+Rscript run_report.R --csd 4609024 --name "RM of Portage la Prairie" --out "..."
+```
+
+Use the R 4.5 `Rscript` — see [Running from a shell](#running-from-a-shell-rscript-instead-of-rstudio).
+
+| Flag | Meaning |
+|---|---|
+| `--city <name>` | Resolve a **Manitoba** CSD by name. Errors rather than guessing. |
+| `--csd <id>` | 7-digit CSD beginning `46`, skipping name resolution. Not with `--city`. |
+| `--name <label>` | Sheet/header label. Default is StatCan's bare name (`Springfield`, not `RM of Springfield`). |
+| `--out <path>` | Output `.xlsx`. **Use an absolute path** — the script `setwd()`s to its own folder, so a bare filename lands here, not in your cwd. |
+
+Comparison regions are fixed at Winnipeg CMA + Manitoba. For any other
+combination, edit the list and `source()` — that is what the file is for.
+
+`--city` refuses ambiguity instead of resolving it, because both kinds are real
+here. `find_region` matches nationally, so `Springfield` hits Manitoba *and* New
+Brunswick; and two Manitoba CSDs can share a name:
+
+```
+Error: 'Portage la Prairie' matches 2 Manitoba CSDs. Disambiguate with one of:
+  --csd 4609029   # Portage la Prairie (pop 13270)
+  --csd 4609024   # Portage la Prairie (pop 6888)
+```
+
+That pair is the City and the RM. Picking the first row would have silently
+produced a report for the wrong municipality with nothing on its face to show it.
+
 ## Defining regions
 
 `regions` is a named list. Each entry's **name** is the column/title label; the
