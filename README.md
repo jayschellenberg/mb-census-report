@@ -1,5 +1,7 @@
 # Census Report Generator
 
+Status: Maintained | Next: tbd | Blocked: none | Updated: 2026-11-01
+
 Generates a two-sheet Excel workbook of Statistics Canada census data for a
 user-defined area, for drop-in use in appraisal reports.
 
